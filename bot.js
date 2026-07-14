@@ -62,6 +62,43 @@ function showMainMenu(chatId, session) {
   );
 }
 
+function formatDate(isoString) {
+  try {
+    return new Date(isoString).toLocaleString('uk-UA', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return isoString;
+  }
+}
+
+function showProfile(chatId, session) {
+  const registrationDate = formatDate(session.completedAt || session.startedAt);
+  const selectedSubject = session.selectedSubject || 'Не обрано';
+  const aiRequests = session.aiRequests || 0;
+
+  bot.sendMessage(
+    chatId,
+    `👤 <b>Мій профіль</b>\n\n` +
+      `• <b>Ім'я:</b> ${session.name}\n` +
+      `• <b>Клас:</b> ${session.class}\n` +
+      `• <b>Вибраний предмет:</b> ${selectedSubject}\n` +
+      `• <b>Дата реєстрації:</b> ${registrationDate}\n` +
+      `• <b>Звернень до AI:</b> ${aiRequests}`,
+    {
+      parse_mode: 'HTML',
+      reply_markup: {
+        keyboard: [['⬅️ Повернутися в меню']],
+        resize_keyboard: true,
+      },
+    }
+  );
+}
+
 function getSubjectHint(session) {
   return session.selectedSubject
     ? `\n\nПредмет: <b>${session.selectedSubject}</b>`
@@ -189,12 +226,19 @@ bot.on('message', (msg) => {
   }
 
   if (text === '🧠 Створити тест') {
+    session.aiRequests = (session.aiRequests || 0) + 1;
+    saveSession(userId, session);
     userStates[chatId] = session.selectedSubject ? 'subject_selected' : 'main_menu';
 
     bot.sendMessage(chatId, config.messages.createTest, {
       parse_mode: 'HTML',
       ...getActionKeyboard(session),
     });
+    return;
+  }
+
+  if (text === '👤 Мій профіль') {
+    showProfile(chatId, session);
     return;
   }
 

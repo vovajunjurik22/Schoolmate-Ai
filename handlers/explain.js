@@ -1,8 +1,12 @@
 const { getActionKeyboard } = require('../keyboards');
+const { saveSession } = require('../services/userService');
 
 function handleExplainTopic(bot, chatId, topic, session) {
   const subject = session.selectedSubject ? ` (${session.selectedSubject})` : '';
   bot.userStates[chatId] = 'subject_selected';
+
+  session.aiRequests = (session.aiRequests || 0) + 1;
+  saveSession(session.telegramId, session);
 
   bot.sendMessage(
     chatId,
